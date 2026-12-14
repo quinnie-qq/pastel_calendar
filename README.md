@@ -14,6 +14,7 @@ It also has a Year view and Monthly / Yearly summaries.
 | `web/` | The version for your own website (GitHub Pages). Saves online with Supabase. |
 | `web/index.html` | The whole app in one file. |
 | `web/supabase-setup.sql` | Creates the database, the photo storage and the privacy rules. Run it once in Supabase. |
+| `web/supabase-sharing.sql` | Adds sharing: invite people by email to view and edit your calendar. Run it once, after the setup file. |
 | `claude-artifact/` | The version hosted on Claude (https://claude.ai/artifact/1tHh8scu7vmMs5gMkA1gNq). Saves to your Claude account. Keep it as a copy of that page. |
 
 ## Set up the web version
@@ -32,12 +33,23 @@ It also has a Year view and Monthly / Yearly summaries.
 
 If the two keys are left empty, the app still works, but it saves in the browser only.
 
+## Sharing
+
+1. Run `web/supabase-sharing.sql` once in Supabase **SQL Editor**.
+2. On the site, click **Share**, type a friend's email, and click **Invite**.
+3. Click **Copy invite** and send the message to your friend.
+4. Your friend opens the site and signs in with that email. They pick your calendar from the menu at the top.
+5. They can view and edit everything. Click **Remove** any time to stop sharing.
+
+If two people change the same day at the same moment, the last save wins. The page refreshes shared calendars every 30 seconds.
+
 ## How the data is stored
 
 - Table `calendar_days`: one row per person per day. The `data` column holds
   `{ icons: [...], notes: [{id, text, color}], imgs: [{path}] }`.
 - Storage bucket `photos` (private): each person's photos sit in a folder named after their user id.
-- Row-level security: each person can only read and change their own rows and photos.
+- Table `calendar_shares`: who you invited (`owner_id`, `owner_email`, `member_email`).
+- Row-level security: each person can only read and change their own calendar and photos, plus calendars that were shared with their email.
 
 ## Notes
 
