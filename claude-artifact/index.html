@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pastel calendar</title>
+<meta name="claude:search" content="A soft pastel calendar where you mark days with cute pixel-art stickers such as birthdays and holidays, write colored sticky notes, and attach photos. It has a month grid with a day panel, a year overview, and monthly and yearly summaries of stickers, notes and photos. Similar to a planner, diary or scrapbook calendar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf4ff,#1d1a25);--card:light-dark(#fff,#2a2535);--ink:light-dark(#2f2940,#f3eefa);--soft:light-dark(#776d8c,#b6adc8);--line:light-dark(#eee3f7,#3b3449);--pink:#ff8fb1;--pinkbg:light-dark(#ffe3ec,#45293a);--lilac:light-dark(#ebe2ff,#3a3150);--mint:light-dark(#d4f5e4,#24423a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:999px;background:var(--lilac);padding:10px 16px;min-height:44px;font-weight:700}
+button:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--pink);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(var(--pinkbg),var(--bg));padding:22px 0 10px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.nav h1{font-size:clamp(28px,5vw,46px);min-width:9ch;text-align:center}
+.nav .ar{width:44px;padding:0;font-size:24px;background:var(--card)}
+#today{background:var(--card);font-size:15px}
+.tabs{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:999px}
+.tabs button{background:none}.tabs button[aria-pressed=true]{background:var(--pink);color:#2f2940}
+#status{font-size:13px;color:var(--soft);margin:8px 0 0}
+</style>
+<header><div class="wrap">
+  <div class="top">
+    <div class="nav">
+      <button class="ar" id="prev" aria-label="Previous">‹</button>
+      <h1 id="title">Calendar</h1>
+      <button class="ar" id="next" aria-label="Next">›</button>
+      <button id="today">Today</button>
+    </div>
+    <div class="tabs" role="group" aria-label="View">
+      <button data-v="month" aria-pressed="true">Month</button>
+      <button data-v="year" aria-pressed="false">Year</button>
+      <button data-v="sum" aria-pressed="false">Summary</button>
+    </div>
+  </div>
+  <p id="status">Loading your calendar…</p>
+</div></header>
+
+<style>
+main{padding:14px 0 56px}
+.month{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+@media(min-width:920px){.month{grid-template-columns:minmax(0,1fr) 370px}}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dow div{font-size:13px;font-weight:700;color:var(--soft);text-align:center;padding:2px 0 4px}
+.cell{background:var(--card);border-radius:14px;min-height:100px;padding:6px 7px;border:2px solid transparent;text-align:start;display:flex;flex-direction:column;align-items:stretch;gap:3px;position:relative;overflow:hidden;font-weight:400}
+.cell:hover{border-color:var(--line)}
+.cell.out{opacity:.4}
+.cell.sel{border-color:var(--pink)}
+.cell .n{font-weight:700;font-size:14px;width:26px;height:26px;display:grid;place-items:center;border-radius:999px}
+.cell.today .n{background:var(--pink);color:#2f2940}
+.cell .st{display:flex;flex-wrap:wrap;gap:1px}.cell .st img{width:20px;height:20px}
+.px{image-rendering:pixelated;display:inline-block;vertical-align:middle;flex:none}
+.bl{display:inline-flex;align-items:center;gap:5px;margin-right:6px}.bar .bl img{width:20px;height:20px}.list .bl img{width:20px;height:20px}
+.cell .nt{font-size:12px;border-radius:6px;padding:1px 6px;color:#2f2940;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .ph{position:absolute;right:5px;top:5px;width:30px;height:30px;border-radius:8px;object-fit:cover}
+.cell .dots{display:none;gap:3px;flex-wrap:wrap}.cell .dots i{width:7px;height:7px;border-radius:50%}
+@media(max-width:600px){.grid,.dow{gap:4px}.cell{min-height:62px;padding:3px;border-radius:10px}.cell .n{font-size:13px;width:22px;height:22px}.cell .st img{width:14px;height:14px}.cell .nt{display:none}.cell .dots{display:flex}.cell .ph{width:14px;height:14px;border-radius:4px;top:4px;right:4px}}
+
+.panel{background:var(--card);border-radius:22px;padding:20px;display:grid;gap:12px}
+@media(min-width:920px){.panel{position:sticky;top:12px}}
+.panel.off{opacity:.55;pointer-events:none}
+.panel h2{font-size:28px}
+.panel h3{font-size:18px;margin-top:6px}
+.sub{margin:0;color:var(--soft);font-size:14px}
+.stickers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sk{display:grid;justify-items:center;gap:0;padding:8px 2px;border-radius:14px;background:var(--bg);border:2px solid transparent;font-weight:600}
+.sk img{width:32px;height:32px;margin-bottom:2px}.sk small{font-size:12px;color:var(--soft)}
+.sk[aria-pressed=true]{background:var(--pinkbg);border-color:var(--pink)}
+.note{border-radius:14px;padding:10px 12px;color:#2f2940;display:grid;gap:4px}
+.note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.note div{display:flex;gap:4px;justify-content:flex-end}
+.note button{background:rgba(255,255,255,.6);min-height:36px;padding:4px 12px;font-size:13px}
+.empty{color:var(--soft);font-size:14px;margin:0}
+form{display:grid;gap:8px}
+textarea{width:100%;border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg);font-size:16px;resize:vertical}
+.colors{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw{width:36px;height:36px;min-height:36px;padding:0;border:3px solid transparent}
+.sw[aria-pressed=true]{border-color:var(--ink)}
+.frow{display:flex;gap:8px;flex-wrap:wrap}
+.frow button[type=submit]{background:var(--pink);color:#2f2940;flex:1}
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.photos figure{margin:0;position:relative}
+.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block;cursor:zoom-in}
+.photos button{position:absolute;top:4px;right:4px;width:32px;height:32px;min-height:32px;padding:0;background:rgba(255,255,255,.85);color:#2f2940}
+.upl{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:2px dashed var(--line);border-radius:14px;cursor:pointer;font-weight:700;color:var(--soft)}
+.upl input{position:absolute;opacity:0;width:1px;height:1px}
+</style>
+<main class="wrap">
+<section id="vMonth" class="month">
+  <div>
+    <div class="dow" id="dow"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <aside class="panel off" id="panel" aria-label="Selected day">
+    <div><h2 id="dTitle"></h2><p class="sub" id="dSub"></p></div>
+    <h3>Stickers</h3>
+    <div class="stickers" id="stk"></div>
+    <h3>Notes</h3>
+    <div id="notes" style="display:grid;gap:8px"></div>
+    <form id="nf">
+      <textarea id="nt" rows="3" placeholder="Write a note for this day…" aria-label="Note text"></textarea>
+      <div class="colors" id="cols" role="group" aria-label="Note colour"></div>
+      <div class="frow"><button type="submit" id="nbtn">Add note</button><button type="button" id="ncancel" hidden>Cancel</button></div>
+    </form>
+    <h3>Photos</h3>
+    <div class="photos" id="photos"></div>
+    <label class="upl"><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>＋ Add photo</label>
+  </aside>
+</section>
+
+<style>
+.years{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.mini{background:var(--card);border-radius:18px;padding:14px}
+.mt{background:none;padding:0 4px;min-height:36px;font-family:Fredoka,sans-serif;font-size:20px;font-weight:600}
+.mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:6px}
+.mg span{font-size:11px;color:var(--soft);text-align:center;font-weight:700}
+.mg button{min-height:30px;padding:0;border-radius:8px;background:none;font-weight:600;font-size:13px}
+.mg button.t{outline:2px solid var(--pink)}
+.mg button.h{color:#2f2940}.mg img{width:16px;height:16px}
+.mc{margin:6px 4px 0;font-size:13px;color:var(--soft)}
+</style>
+<section id="vYear" hidden><div class="years" id="years"></div></section>
+
+<style>
+.scope{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.scope button{background:var(--card)}.scope button[aria-pressed=true]{background:var(--pink);color:#2f2940}
+#copy{margin-left:auto}
+#sTitle{font-size:clamp(26px,4vw,40px);max-width:24ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0 26px}
+.fig{border-radius:18px;padding:14px 16px;color:#2f2940}
+.fig b{display:block;font-family:Fredoka,sans-serif;font-size:40px;line-height:1}
+.fig span{font-size:14px;font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:800px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.box{background:var(--card);border-radius:20px;padding:18px}
+.box h3{font-size:20px;margin-bottom:12px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bar .tr{background:var(--bg);border-radius:999px;height:16px;overflow:hidden}
+.bar .tr i{display:block;height:100%;border-radius:999px;background:var(--pink)}
+.bar b{text-align:end}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.list li{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;font-size:15px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.list li:last-child{border:0}
+.list .dt{font-weight:700;color:var(--soft)}
+.snotes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.snotes .note small{font-weight:700;opacity:.7}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.gal figure{margin:0}.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;display:block;cursor:zoom-in}
+.gal figcaption{font-size:13px;color:var(--soft);font-weight:700;padding:2px 4px}
+.sec{margin-top:16px}
+</style>
+<section id="vSum" hidden>
+  <div class="scope">
+    <button data-s="m" aria-pressed="true">Monthly</button>
+    <button data-s="y" aria-pressed="false">Yearly</button>
+    <button id="copy">Copy summary</button>
+  </div>
+  <h2 id="sTitle"></h2>
+  <div class="figs" id="figs"></div>
+  <div class="two">
+    <div class="box"><h3>Stickers used</h3><div id="sBars"></div></div>
+    <div class="box"><h3 id="sChartT">Busy days</h3><div id="sChart"></div></div>
+  </div>
+  <div class="box sec"><h3>Special days</h3><ul class="list" id="sDays"></ul></div>
+  <div class="box sec"><h3>Notes</h3><div class="snotes" id="sNotes"></div></div>
+  <div class="box sec"><h3>Photos</h3><div class="gal" id="sPhotos"></div></div>
+</section>
+</main>
+
+<style>
+#lb{position:fixed;inset:0;background:rgba(20,15,30,.85);display:grid;place-items:center;padding:20px;z-index:20}
+#lb img{max-width:100%;max-height:85vh;border-radius:16px}
+#lb button{position:absolute;top:14px;right:14px;background:#fff;color:#2f2940}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 18px;border-radius:999px;display:flex;gap:10px;align-items:center;z-index:30;max-width:calc(100% - 32px);font-size:15px}
+#toast button{background:var(--pink);color:#2f2940;min-height:36px;padding:4px 14px}
+</style>
+<div id="lb" hidden role="dialog" aria-label="Photo"><img id="lbi" alt=""><button id="lbx">Close</button></div>
+<div id="toast" hidden role="status"><span id="tmsg"></span><button id="tundo">Undo</button></div>
+
+<script>
+{
+const STK=[["🎂","Birthday"],["🎉","Holiday"],["❤️","Love"],["✈️","Trip"],["💼","Work"],["🩺","Health"],["🎓","Study"],["🏃","Sport"],["🛒","Shopping"],["💰","Payday"],["⭐","Special"],["🌸","Self-care"]];
+const COL=["#ffd6e0","#ffe3c2","#fff1a8","#cff3df","#d3e9ff","#e4d9ff"];
+const CNAME=["Pink","Peach","Butter","Mint","Sky","Lilac"];
+const MN=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const K=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+const parse=k=>{const [y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)};
+const short=k=>{const d=parse(k);return d.getDate()+" "+MN[d.getMonth()].slice(0,3)};
+const now=new Date();const TODAY=K(now.getFullYear(),now.getMonth(),now.getDate());
+let Y=now.getFullYear(),M=now.getMonth(),sel=TODAY,view="month",scope="m",color=COL[0],editing=null;
+let days={},mode="wait",col=null,assets=null,ready=false,undoFn=null,tt=null;
+const blank=()=>({icons:[],notes:[],imgs:[]});
+const get=k=>days[k]||blank();
+const has=d=>!!d&&(d.icons.length+d.notes.length+d.imgs.length)>0;
+const src=i=>i.id?"/_blob/"+encodeURIComponent(i.id):(typeof i.src==="string"&&i.src.startsWith("data:image/")?i.src:"");
+const uid=()=>Math.random().toString(36).slice(2,10);
+const lbl=e=>(STK.find(s=>s[0]===e)||["",""])[1];
+const PAL={o:"#4a3b5c",w:"#ffffff",p:"#ffa3c0",P:"#e8749a",y:"#ffe08a",Y:"#f5b942",b:"#a6d8ff",B:"#68aee8",k:"#d9a477",K:"#a8754d",m:"#a8e6c4",M:"#6cc79a",L:"#a58ae6",l:"#cdb8ff",a:"#ffb27a",A:"#f08a4b",r:"#ff8fa8",R:"#e0607e",n:"#ece6f3"};
+const SPR={
+"🎂":["................",".......y........","......yYy.......","......yYy.......",".......o........","...oooooooooo...","..owwwwwwwwwwo..","..owpwwpwwwpwo..","..oppppppppppo..","..oppoppppoppo..","..oppppooppppo..","..oPPPPPPPPPPo..",".oooooooooooooo.",".onnnnnnnnnnnno.","..oooooooooooo..","................"],
+"🎉":["................","....ooo..ooo....","...oyyyooyyyo...","...oyYyooyYyo...","....oooyyooo....",".oooooooooooooo.",".opppppyYpppppo.",".oPPPPPyYPPPPPo.",".oooooooooooooo.","..oppppyYppppo..","..oppppyYppppo..","..oppppyYppppo..","..oPPPPyYPPPPo..","..oooooooooooo..","................","................"],
+"❤️":["................","................","...ooo....ooo...","..orrro..orrro..",".orwwrroorrrrro.",".orwrrrrrrrrrro.",".orrrrrrrrrrrro.",".orrrrrrrrrrRro.","..orrrrrrrrRro..","...orrrrrrRro...","....orrrrRro....",".....orrRro.....","......orro......",".......oo.......","................","................"],
+"✈️":["................","................","......oooo......",".....o....o.....",".oooooooooooooo.",".obbbbbbbbbbbbo.",".obwbbbbbbbbbbo.",".obbbbbbbbbbbbo.",".ooooooyyoooooo.",".obbbbbbbbbbbbo.",".obbbbbbbbbbbbo.",".oBBBBBBBBBBBBo.",".oooooooooooooo.","..oo........oo..","................","................"],
+"💼":["................","................","................","......oooo......",".....o....o.....",".oooooooooooooo.",".okkkkkkkkkkkko.",".okwkkkkkkkkkko.",".oKKKKKyyKKKKKo.",".okkkkkyykkkkko.",".okkkkkkkkkkkko.",".oKKKKKKKKKKKKo.",".oooooooooooooo.","................","................","................"],
+"🩺":["................","................",".....oooooo.....","...oommmmmmoo...","..ommmmwwmmmmo..","..ommmmwwmmmmo..",".ommmmmwwmmmmmo.",".ommwwwwwwwwmmo.",".ommwwwwwwwwmmo.",".ommmmmwwmmmmmo.","..ommmmwwmmmmo..","..oMmmmwwmmmMo..","...ooMMMMMMoo...",".....oooooo.....","................","................"],
+"🎓":["................","................",".......oo.......",".....ooLLoo.....","...ooLLLLLLoo...",".ooLLLLyyLLLLoo.","...ooLLLLLLooy..","....oooLLoooo.y.","....oLLooLLo..y.","....oLLLLLLo.yYy","....oLLLLLLo....",".....oooooo.....","................","................","................","................"],
+"🏃":["................","................",".....oooooo.....","...ooawaoaaoo...","..oawaaaoaaaao..","..oaaaaaoaaaao..",".oaaaaaaoaaaaao.",".oooooooooooooo.",".oaaaaaaoaaaaao.",".oAaaaaaoaaaaao.","..oAaaaaoaaaAo..","..oAAaaaoaaAAo..","...ooAAAoAAoo...",".....oooooo.....","................","................"],
+"🛒":["................","................","......oooo......",".....o....o.....",".....o....o.....","..oooooooooooo..","..ollllllllllo..","..olwllllllllo..","..olllollolllo..","..ollpllllpllo..","..olllloollllo..","..oLLLLLLLLLLo..","..oooooooooooo..","................","................","................"],
+"💰":["................","................",".....oooooo.....","...ooyyyyyyoo...","..oyywyyyyyyYo..","..oywYYYYYYyYo..",".oyyYyyyyyyYyYo.",".oyyYyyyyyyYyYo.",".oyyYyyyyyyYyYo.",".oyyYyyyyyyYyYo.","..oyyYYYYYYyYo..","..oyyyyyyyyYYo..","...ooYYYYYYoo...",".....oooooo.....","................","................"],
+"⭐":["................",".......oo.......","......oyyo......","......oyyo......",".....oywyyo.....","oooooyyyyyyooooo","oyyyyyyyyyyyyyyo",".oyyyyyyyyyyyyo.","..oyyyoyyoyyyo..","...oyyyyyyyyo...","...oYyyyyyyYo...","..oyyyyooyyyyo..","..oyyyo..oyyyo..",".oyyo......oyyo.",".ooo........ooo.","................"],
+"🌸":["................","......oooo......",".....oppppo.....","..ooooppppoooo..",".oppppoppoppppo.",".opwpppooppppPo.",".oppppoyyoppppo.","..oppoyYYyoppo..","..oppoyYYyoppo..",".oppppoyyoppppo.",".oPpppooooppPpo.","..ooooppppoooo..",".....oppppo.....",".....oPPPPo.....","......oooo......","................"]
+};
+const ICO={};for(const k in SPR){let r='';SPR[k].forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.')r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${PAL[c]}"/>`}));ICO[k]='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">${r}</svg>`)}
+const ic=e=>ICO[e]?`<img class="px" src="${ICO[e]}" alt="${lbl(e)}">`:"";
+
+function norm(d){
+  d=d||{};
+  return {
+    icons:Array.isArray(d.icons)?d.icons.filter(x=>STK.some(s=>s[0]===x)):[],
+    notes:Array.isArray(d.notes)?d.notes.filter(n=>n&&typeof n.text==="string").map(n=>({id:String(n.id||uid()),text:n.text,color:COL.includes(n.color)?n.color:COL[0]})):[],
+    imgs:Array.isArray(d.imgs)?d.imgs.filter(i=>i&&(typeof i.id==="string"||typeof i.src==="string")).map(i=>i.id?{id:i.id}:{src:i.src}):[]
+  };
+}
+const status=t=>{$("status").textContent=t};
+
+/* ---------- saving ---------- */
+const q={};
+function save(k){
+  if(mode==="local"){try{localStorage.setItem("pastel-cal",JSON.stringify(days))}catch(e){toast("Couldn't save — this browser's storage is full.")}return}
+  if(mode!=="db")return;
+  q[k]=(q[k]||Promise.resolve()).then(()=>{const d=days[k];return has(d)?col.doc(k).set(JSON.parse(JSON.stringify(d))):col.doc(k).delete()})
+    .catch(e=>toast(e&&e.code==="quota_exceeded"?"Storage is full. Remove some photos, then try again.":"Couldn't save that change. Please try again."));
+}
+function change(k,fn,undoMsg){
+  if(!ready)return;
+  const before=JSON.parse(JSON.stringify(get(k)));
+  const d=JSON.parse(JSON.stringify(before));fn(d);
+  if(has(d))days[k]=d;else delete days[k];
+  save(k);renderAll();
+  if(undoMsg)toast(undoMsg,()=>{if(has(before))days[k]=before;else delete days[k];save(k);renderAll()});
+}
+
+/* ---------- loading ---------- */
+function local(){
+  mode="local";
+  try{days=JSON.parse(localStorage.getItem("pastel-cal")||"{}")||{}}catch(e){days={}}
+  for(const k in days){if(/^\d{4}-\d\d-\d\d$/.test(k))days[k]=norm(days[k]);else delete days[k]}
+  ready=true;status("Saved in this browser only.");renderAll();
+}
+async function init(){
+  if(!window.claude||typeof claude.use!=="function"){local();return}
+  const t=setTimeout(()=>{if(!ready)status("Still connecting to your saved calendar… editing turns on once it loads.")},10000);
+  try{
+    const [db,u]=await Promise.all([claude.use("db"),claude.use("user")]);
+    const id=u?await u.id():null;
+    if(!db||!id){clearTimeout(t);local();return}
+    col=db.collection("data/users/"+id);mode="db";
+    claude.use("assets").then(a=>{assets=a}).catch(()=>{});
+    col.onSnapshot(s=>{
+      const n={};
+      s.docs.forEach(x=>{if(x.exists&&/^\d{4}-\d\d-\d\d$/.test(x.id))n[x.id]=norm(x.data())});
+      days=n;
+      if(!s.metadata.fromCache&&!ready){ready=true;clearTimeout(t);status("Saved to your account · only you can see your entries.")}
+      renderAll();
+    },()=>{clearTimeout(t);status("Can't reach your saved calendar right now. Reopen the page to try again.")});
+  }catch(e){clearTimeout(t);local()}
+}
+
+/* ---------- month view ---------- */
+$("dow").innerHTML=DW.map(d=>`<div>${d}</div>`).join("");
+function renderMonth(){
+  const off=(new Date(Y,M,1).getDay()+6)%7, dim=new Date(Y,M+1,0).getDate();
+  const n=Math.ceil((off+dim)/7)*7;let h="";
+  for(let i=0;i<n;i++){
+    const dt=new Date(Y,M,1-off+i),k=K(dt.getFullYear(),dt.getMonth(),dt.getDate()),d=get(k);
+    const cls="cell"+(dt.getMonth()!==M?" out":"")+(k===TODAY?" today":"")+(k===sel?" sel":"");
+    h+=`<button class="${cls}" data-k="${k}" aria-label="${dt.getDate()} ${MN[dt.getMonth()]}${has(d)?", has entries":""}"><span class="n">${dt.getDate()}</span>`+
+      (d.icons.length?`<span class="st">${d.icons.slice(0,4).map(ic).join("")}</span>`:"")+
+      d.notes.slice(0,2).map(x=>`<span class="nt" style="background:${x.color}">${esc(x.text)}</span>`).join("")+
+      `<span class="dots">${d.notes.slice(0,4).map(x=>`<i style="background:${x.color}"></i>`).join("")}</span>`+
+      (d.imgs[0]?`<img class="ph" alt="" src="${esc(src(d.imgs[0]))}">`:"")+`</button>`;
+  }
+  $("grid").innerHTML=h;
+  renderPanel();
+}
+function renderPanel(){
+  const dt=parse(sel),d=get(sel);
+  $("panel").classList.toggle("off",!ready);
+  $("dTitle").textContent=`${dt.toLocaleDateString("en-GB",{weekday:"long"})}, ${dt.getDate()} ${MN[dt.getMonth()]}`;
+  $("dSub").textContent=(sel===TODAY?"Today · ":"")+(has(d)?`${d.icons.length} sticker${d.icons.length===1?"":"s"}, ${d.notes.length} note${d.notes.length===1?"":"s"}, ${d.imgs.length} photo${d.imgs.length===1?"":"s"}`:"Nothing here yet — add a sticker, note or photo.");
+  $("stk").innerHTML=STK.map(([e,l])=>`<button class="sk" data-i="${e}" aria-pressed="${d.icons.includes(e)}">${ic(e)}<small>${l}</small></button>`).join("");
+  $("notes").innerHTML=d.notes.length?d.notes.map(x=>`<div class="note" style="background:${x.color}"><p>${esc(x.text)}</p><div><button data-ne="${esc(x.id)}">Edit</button><button data-nx="${esc(x.id)}">Delete</button></div></div>`).join(""):`<p class="empty">No notes for this day.</p>`;
+  $("cols").innerHTML=COL.map((c,i)=>`<button type="button" class="sw" data-c="${c}" style="background:${c}" aria-label="${CNAME[i]}" aria-pressed="${c===color}"></button>`).join("");
+  $("photos").innerHTML=d.imgs.map((x,i)=>`<figure><img src="${esc(src(x))}" alt="Photo ${i+1}" data-zoom="${esc(src(x))}"><button data-px="${i}" aria-label="Remove photo">×</button></figure>`).join("")||`<p class="empty" style="grid-column:1/-1">No photos yet.</p>`;
+}
+
+/* ---------- year view ---------- */
+function renderYear(){
+  let h="";
+  for(let m=0;m<12;m++){
+    const off=(new Date(Y,m,1).getDay()+6)%7,dim=new Date(Y,m+1,0).getDate();let busy=0,g=DW.map(d=>`<span>${d[0]}</span>`).join("")+"<i></i>".repeat(off);
+    for(let d=1;d<=dim;d++){
+      const k=K(Y,m,d),x=get(k),on=has(x);if(on)busy++;
+      const bg=on?(x.notes[0]?x.notes[0].color:"#ffd6e0"):"";
+      g+=`<button data-yk="${k}" class="${k===TODAY?"t":""}${on?" h":""}" ${bg?`style="background:${bg}"`:""} aria-label="${d} ${MN[m]}">${x.icons[0]?ic(x.icons[0]):d}</button>`;
+    }
+    h+=`<div class="mini"><button class="mt" data-m="${m}">${MN[m]}</button><div class="mg">${g}</div><p class="mc">${busy?busy+" busy day"+(busy>1?"s":""):"No entries"}</p></div>`;
+  }
+  $("years").innerHTML=h;
+}
+
+/* ---------- summary ---------- */
+function keysIn(){const p=scope==="m"?`${Y}-${pad(M+1)}-`:`${Y}-`;return Object.keys(days).filter(k=>k.startsWith(p)&&has(days[k])).sort()}
+function stats(){
+  const ks=keysIn(),cnt={};let notes=[],imgs=[],ic=0;
+  ks.forEach(k=>{const d=days[k];d.icons.forEach(e=>{cnt[e]=(cnt[e]||0)+1;ic++});d.notes.forEach(n=>notes.push({k,...n}));d.imgs.forEach(i=>imgs.push({k,i}))});
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+  return {ks,cnt,top,notes,imgs,ic};
+}
+function renderSum(){
+  const s=stats(),name=scope==="m"?`${MN[M]} ${Y}`:String(Y);
+  $("sTitle").textContent=s.ks.length?`${name}: ${s.ks.length} busy day${s.ks.length>1?"s":""}${s.top[0]?`, mostly ${lbl(s.top[0][0]).toLowerCase()}`:""}`:`Nothing added for ${name} yet`;
+  const F=[[s.ks.length,"Busy days","#ffd6e0"],[s.ic,"Stickers","#fff1a8"],[s.notes.length,"Notes","#cff3df"],[s.imgs.length,"Photos","#d3e9ff"]];
+  $("figs").innerHTML=F.map(f=>`<div class="fig" style="background:${f[2]}"><b>${f[0]}</b><span>${f[1]}</span></div>`).join("");
+  const mx=s.top.length?s.top[0][1]:1;
+  $("sBars").innerHTML=s.top.length?s.top.map(([e,c])=>`<div class="bar"><span class="bl">${ic(e)} ${lbl(e)}</span><span class="tr"><i style="width:${c/mx*100}%"></i></span><b>${c}</b></div>`).join(""):`<p class="empty">No stickers in this period.</p>`;
+  let rows=[];
+  if(scope==="y"){for(let m=0;m<12;m++)rows.push([MN[m].slice(0,3),s.ks.filter(k=>k.slice(5,7)===pad(m+1)).length]);$("sChartT").textContent="Busy days per month"}
+  else{const dim=new Date(Y,M+1,0).getDate();for(let a=1;a<=dim;a+=7){const b=Math.min(a+6,dim);rows.push([`${a}–${b} ${MN[M].slice(0,3)}`,s.ks.filter(k=>{const d=+k.slice(8);return d>=a&&d<=b}).length])}$("sChartT").textContent="Busy days per week"}
+  const rm=Math.max(1,...rows.map(r=>r[1]));
+  $("sChart").innerHTML=rows.map(r=>`<div class="bar"><span>${r[0]}</span><span class="tr"><i style="width:${r[1]/rm*100}%;background:#9fd8bf"></i></span><b>${r[1]}</b></div>`).join("");
+  const sp=s.ks.filter(k=>days[k].icons.length);
+  $("sDays").innerHTML=sp.length?sp.map(k=>{const d=days[k];return `<li><span class="dt">${short(k)}</span><span>${d.icons.map(e=>`<span class="bl">${ic(e)} ${lbl(e)}</span>`).join(" ")}${d.notes[0]?` — ${esc(d.notes[0].text)}`:""}</span></li>`}).join(""):`<li class="empty" style="display:block">No special days marked.</li>`;
+  $("sNotes").innerHTML=s.notes.length?s.notes.map(n=>`<div class="note" style="background:${n.color}"><small>${short(n.k)}</small><p>${esc(n.text)}</p></div>`).join(""):`<p class="empty">No notes in this period.</p>`;
+  $("sPhotos").innerHTML=s.imgs.length?s.imgs.map(p=>`<figure><img src="${esc(src(p.i))}" alt="Photo from ${short(p.k)}" data-zoom="${esc(src(p.i))}"><figcaption>${short(p.k)}</figcaption></figure>`).join(""):`<p class="empty">No photos in this period.</p>`;
+  document.querySelectorAll("[data-s]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===scope));
+}
+function summaryText(){
+  const s=stats(),name=scope==="m"?`${MN[M]} ${Y}`:String(Y);
+  let t=`${name} summary\n${s.ks.length} busy days · ${s.ic} stickers · ${s.notes.length} notes · ${s.imgs.length} photos\n`;
+  if(s.top.length)t+="\nStickers: "+s.top.map(([e,c])=>`${e} ${lbl(e)} ×${c}`).join(", ")+"\n";
+  const sp=s.ks.filter(k=>days[k].icons.length);
+  if(sp.length)t+="\nSpecial days:\n"+sp.map(k=>`- ${short(k)}: ${days[k].icons.map(lbl).join(", ")}`).join("\n")+"\n";
+  if(s.notes.length)t+="\nNotes:\n"+s.notes.map(n=>`- ${short(n.k)}: ${n.text.replace(/\n/g," ")}`).join("\n")+"\n";
+  return t;
+}
+
+/* ---------- shared ---------- */
+function renderAll(){
+  $("title").textContent=view==="month"||(view==="sum"&&scope==="m")?`${MN[M]} ${Y}`:String(Y);
+  document.querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===view));
+  $("vMonth").hidden=view!=="month";$("vYear").hidden=view!=="year";$("vSum").hidden=view!=="sum";
+  if(view==="month")renderMonth();else if(view==="year")renderYear();else renderSum();
+}
+function toast(msg,undo){
+  $("tmsg").textContent=msg;undoFn=undo||null;$("tundo").hidden=!undo;$("toast").hidden=false;
+  clearTimeout(tt);tt=setTimeout(()=>{$("toast").hidden=true;undoFn=null},6000);
+}
+function shift(n){
+  if(view==="year"||(view==="sum"&&scope==="y"))Y+=n;
+  else{M+=n;if(M<0){M=11;Y--}if(M>11){M=0;Y++}}
+  renderAll();
+}
+function go(k){const d=parse(k);sel=k;Y=d.getFullYear();M=d.getMonth();view="month";renderAll()}
+function resetForm(){editing=null;$("nt").value="";$("nbtn").textContent="Add note";$("ncancel").hidden=true}
+
+$("prev").onclick=()=>shift(-1);
+$("next").onclick=()=>shift(1);
+$("today").onclick=()=>{sel=TODAY;Y=now.getFullYear();M=now.getMonth();renderAll()};
+$("tundo").onclick=()=>{if(undoFn)undoFn();undoFn=null;$("toast").hidden=true};
+$("lbx").onclick=()=>{$("lb").hidden=true};
+$("lb").onclick=e=>{if(e.target.id==="lb")$("lb").hidden=true};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("lb").hidden=true});
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(summaryText());toast("Summary copied.")}catch(e){toast("Couldn't copy here — try again from the page itself.")}};
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button")||e.target.closest("img[data-zoom]");if(!t)return;
+  const ds=t.dataset;
+  if(ds.v){view=ds.v;renderAll()}
+  else if(ds.s){scope=ds.s;renderAll()}
+  else if(ds.k){if(ds.k!==sel)resetForm();const d=parse(ds.k);sel=ds.k;if(d.getMonth()!==M){Y=d.getFullYear();M=d.getMonth()}renderAll()}
+  else if(ds.yk){resetForm();go(ds.yk)}
+  else if(ds.m){M=+ds.m;view="month";renderAll()}
+  else if(ds.i){const e2=ds.i;change(sel,d=>{d.icons=d.icons.includes(e2)?d.icons.filter(x=>x!==e2):[...d.icons,e2]})}
+  else if(ds.c){color=ds.c;document.querySelectorAll(".sw").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===color))}
+  else if(ds.ne){const n=get(sel).notes.find(x=>x.id===ds.ne);if(n){editing=n.id;$("nt").value=n.text;color=n.color;$("nbtn").textContent="Save note";$("ncancel").hidden=false;renderPanel();$("nt").focus()}}
+  else if(ds.nx){const id=ds.nx;if(editing===id)resetForm();change(sel,d=>{d.notes=d.notes.filter(x=>x.id!==id)},"Note deleted.")}
+  else if(ds.px){const i=+ds.px;change(sel,d=>{d.imgs.splice(i,1)},"Photo removed.")}
+  else if(ds.zoom){$("lbi").src=ds.zoom;$("lb").hidden=false}
+});
+$("ncancel").onclick=resetForm;
+$("nf").onsubmit=e=>{
+  e.preventDefault();const text=$("nt").value.trim();if(!text||!ready)return;
+  const id=editing,c=color;
+  change(sel,d=>{if(id){const n=d.notes.find(x=>x.id===id);if(n){n.text=text;n.color=c}}else d.notes.push({id:uid(),text,color:c})});
+  resetForm();
+};
+$("nt").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))$("nf").requestSubmit()});
+
+async function shrink(file,max){
+  const bm=await createImageBitmap(file);const s=Math.min(1,max/Math.max(bm.width,bm.height));
+  const c=document.createElement("canvas");c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);
+  c.getContext("2d").drawImage(bm,0,0,c.width,c.height);return c;
+}
+$("file").onchange=async e=>{
+  const files=[...e.target.files];e.target.value="";if(!ready)return;const k=sel;
+  for(const f of files){
+    try{
+      if(assets){
+        const c=await shrink(f,1600);const b=await new Promise(r=>c.toBlob(r,"image/jpeg",.86));
+        const a=await assets.upload(b);change(k,d=>{d.imgs.push({id:a.id})});
+      }else{
+        const c=await shrink(f,520);change(k,d=>{d.imgs.push({src:c.toDataURL("image/jpeg",.72)})});
+      }
+    }catch(err){toast(err&&err.code==="unsupported_type"&&err.message?err.message:"Couldn't add that photo. Try a JPG or PNG.")}
+  }
+};
+
+renderAll();
+init();
+}
+</script>
+</body>
+</html>
