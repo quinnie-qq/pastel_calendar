@@ -194,7 +194,7 @@ textarea{width:100%;border:2px solid var(--line);border-radius:14px;padding:10px
 
 <script>
 {
-const STK=[["🎂","Birthday"],["🎉","Holiday"],["❤️","Love"],["✈️","Trip"],["💼","Work"],["🩺","Health"],["🎓","Study"],["🏃","Sport"],["🛒","Shopping"],["💰","Payday"],["⭐","Special"],["🌸","Self-care"]];
+const STK=[["🎂","Birthday"],["💍","Anniversary"],["❤️","Love"],["🎉","Holiday"],["🎄","Christmas"],["🧧","Tết"],["✈️","Trip"],["🏠","Home"],["💼","Work"],["⏰","Deadline"],["🎓","Study"],["🩺","Health"],["🏃","Sport"],["🐾","Pet"],["🛒","Shopping"],["🍜","Food"],["🎬","Movie"],["💰","Payday"],["⭐","Special"],["🌸","Self-care"]];
 const COL=["#ffd6e0","#ffe3c2","#fff1a8","#cff3df","#d3e9ff","#e4d9ff"];
 const CNAME=["Pink","Peach","Butter","Mint","Sky","Lilac"];
 const MN=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -214,7 +214,7 @@ const has=d=>!!d&&(d.icons.length+d.notes.length+d.imgs.length)>0;
 const src=i=>i.id?"/_blob/"+encodeURIComponent(i.id):(typeof i.src==="string"&&i.src.startsWith("data:image/")?i.src:"");
 const uid=()=>Math.random().toString(36).slice(2,10);
 const lbl=e=>(STK.find(s=>s[0]===e)||["",""])[1];
-const PAL={o:"#4a3b5c",w:"#ffffff",p:"#ffa3c0",P:"#e8749a",y:"#ffe08a",Y:"#f5b942",b:"#a6d8ff",B:"#68aee8",k:"#d9a477",K:"#a8754d",m:"#a8e6c4",M:"#6cc79a",L:"#a58ae6",l:"#cdb8ff",a:"#ffb27a",A:"#f08a4b",r:"#ff8fa8",R:"#e0607e",n:"#ece6f3"};
+const PAL={o:"#4a3b5c",w:"#ffffff",p:"#ffa3c0",P:"#e8749a",y:"#ffe08a",Y:"#f5b942",b:"#a6d8ff",B:"#68aee8",k:"#d9a477",K:"#a8754d",m:"#a8e6c4",M:"#6cc79a",L:"#a58ae6",l:"#cdb8ff",a:"#ffb27a",A:"#f08a4b",r:"#ff8fa8",R:"#e0607e",n:"#ece6f3",g:"#9be3b0",G:"#4fb37a",e:"#ff7b7b",E:"#d9505e"};
 const SPR={
 "🎂":["................",".......y........","......yYy.......","......yYy.......",".......o........","...oooooooooo...","..owwwwwwwwwwo..","..owpwwpwwwpwo..","..oppppppppppo..","..oppoppppoppo..","..oppppooppppo..","..oPPPPPPPPPPo..",".oooooooooooooo.",".onnnnnnnnnnnno.","..oooooooooooo..","................"],
 "🎉":["................","....ooo..ooo....","...oyyyooyyyo...","...oyYyooyYyo...","....oooyyooo....",".oooooooooooooo.",".opppppyYpppppo.",".oPPPPPyYPPPPPo.",".oooooooooooooo.","..oppppyYppppo..","..oppppyYppppo..","..oppppyYppppo..","..oPPPPyYPPPPo..","..oooooooooooo..","................","................"],
@@ -227,7 +227,15 @@ const SPR={
 "🛒":["................","................","......oooo......",".....o....o.....",".....o....o.....","..oooooooooooo..","..ollllllllllo..","..olwllllllllo..","..olllollolllo..","..ollpllllpllo..","..olllloollllo..","..oLLLLLLLLLLo..","..oooooooooooo..","................","................","................"],
 "💰":["................","................",".....oooooo.....","...ooyyyyyyoo...","..oyywyyyyyyYo..","..oywYYYYYYyYo..",".oyyYyyyyyyYyYo.",".oyyYyyyyyyYyYo.",".oyyYyyyyyyYyYo.",".oyyYyyyyyyYyYo.","..oyyYYYYYYyYo..","..oyyyyyyyyYYo..","...ooYYYYYYoo...",".....oooooo.....","................","................"],
 "⭐":["................",".......oo.......","......oyyo......","......oyyo......",".....oywyyo.....","oooooyyyyyyooooo","oyyyyyyyyyyyyyyo",".oyyyyyyyyyyyyo.","..oyyyoyyoyyyo..","...oyyyyyyyyo...","...oYyyyyyyYo...","..oyyyyooyyyyo..","..oyyyo..oyyyo..",".oyyo......oyyo.",".ooo........ooo.","................"],
-"🌸":["................","......oooo......",".....oppppo.....","..ooooppppoooo..",".oppppoppoppppo.",".opwpppooppppPo.",".oppppoyyoppppo.","..oppoyYYyoppo..","..oppoyYYyoppo..",".oppppoyyoppppo.",".oPpppooooppPpo.","..ooooppppoooo..",".....oppppo.....",".....oPPPPo.....","......oooo......","................"]
+"🌸":["................","......oooo......",".....oppppo.....","..ooooppppoooo..",".oppppoppoppppo.",".opwpppooppppPo.",".oppppoyyoppppo.","..oppoyYYyoppo..","..oppoyYYyoppo..",".oppppoyyoppppo.",".oPpppooooppPpo.","..ooooppppoooo..",".....oppppo.....",".....oPPPPo.....","......oooo......","................"],
+"💍":["................","......oooo......",".....obbwbo.....","....obBbbBbo....",".....obBBbo.....","......oyyo......","....ooyyyyoo....","...oyyooooyyo...","..oyYo....oYyo..","..oyo......oyo..","..oyo......oyo..","..oYyo....oyYo..","...oYYooooYYo...","....ooYYYYoo....","......oooo......","................"],
+"🎄":[".......yy.......","......oyyo......","......oggo......",".....oggrgo.....","....oggggggo....",".....ogggbo.....","....ogggggGo....","...oggyggggGo...","..oggggggrgGGo..","...ogggggggGo...","..ogbgggggggGo..",".oggggggyggGGGo.",".oooooooooooooo.","......okko......","......oKKo......","......oooo......"],
+"🧧":["................","................","...oooooooooo...","...oEeeeeeeEo...","...oeEeeeeEeo...","...oeeEeeEeeo...","...oeeeyyeeeo...","...oeeyYYyeeo...","...oeeyYYyeeo...","...oeeeyyeeeo...","...oeeeeeeeeo...","...oeeeeeeeeo...","...oEEEEEEEEo...","...oooooooooo...","................","................"],
+"⏰":["..oo........oo..",".oyyo.oooo.oyyo.",".oyyooeeeeooyyo.","..ooeewwwweeoo..","..oewwwwwwwweo..",".oewwwwowwwwweo.",".oewwwwowwwwweo.",".oewwwwoooowweo.",".oewwwwwwwwwweo.",".oewwwwwwwwwweo.","..oewwwwwwwweo..","..ooeewwwweeoo..","...ooEeeeeEoo...","...o.oooooo.o...","..oo........oo..","................"],
+"🍜":["................",".....n...n...K..","....n...n...K...",".....n...n.K....","....n...n.K.....",".oooooooooooooo.",".owyyykyyyykyyo.",".oooooooooooooo.",".obbbbbbbbbbbbo.","..obwbbbbbbbbo..","..obbbbbbbbbbo..","...obbbbbbbbo...","....oBBBBBBo....",".....oooooo.....","................","................"],
+"🎬":["................","................","..oooooooooooo..","..owwoowwoowwo..","..oooooooooooo..",".oooooooooooooo.",".ollllllllllllo.",".olwwwwwwlllllo.",".ollllllllllllo.",".olwwwwlllllllo.",".ollllllllllllo.",".oLLLLLLLLLLLLo.",".oooooooooooooo.","................","................","................"],
+"🐾":["................","................",".....oo..oo.....","....oppooppo....","....oppooppo....",".oo..oo..oo..oo.","oppo........oppo","oppo..oooo..oppo",".oo..oppppo..oo.","....oppppppo....","...oppppppppo...","...opwppppPpo...","...oppppppppo...","....oPPPPPPo....",".....oooooo.....","................"],
+"🏠":["................",".......oo.......","......orro......",".....orrrro.....","....orrrrrro....","...orrrrrrrro...","..orrrrrrrrrro..",".oooooooooooooo.","..owwwwwwwwwwo..","..owbbwwwwkkwo..","..owbbwwwwkkwo..","..owwwwwwwkkwo..","..owwwwwwwkkwo..","..oooooooooooo..","................","................"]
 };
 const ICO={};for(const k in SPR){let r='';SPR[k].forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.')r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${PAL[c]}"/>`}));ICO[k]='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">${r}</svg>`)}
 const ic=e=>ICO[e]?`<img class="px" src="${ICO[e]}" alt="${lbl(e)}">`:"";
